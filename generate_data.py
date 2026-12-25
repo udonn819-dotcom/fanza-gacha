@@ -8,6 +8,7 @@ data.json に焼き込む。日次同期でも再利用する。
 使い方: python3 generate_data.py
 """
 import json
+import hashlib
 import re
 import subprocess
 import sys
@@ -69,6 +70,7 @@ def main():
             continue
         m = CID_RE.search(url or "")
         works.append({
+            "id": (m.group(1) if m else "b_" + hashlib.sha1(url.encode()).hexdigest()[:12]),
             "title": title,
             "genre": genre,
             "kind": kind,
@@ -86,15 +88,15 @@ def main():
     if existing.exists():
         try:
             for w in json.loads(existing.read_text())["works"]:
-                if w.get("cid") and w.get("cover"):
-                    cache[w["cid"]] = w["cover"]
+                if w.get("id") and w.get("cover"):
+                    cache[w["id"]] = w["cover"]
         except Exception:
             pass
 
-    todo = [w for w in works if w["cid"] and w["cid"] not in cache]
+    todo = [w for w in works if w["cid"] and w["id"] not in cache]
     for w in works:
-        if w["cid"] in cache:
-            w["cover"] = cache[w["cid"]]
+        if w["id"] in cache:
+            w["cover"] = cache[w["id"]]
     print(f"works={len(works)} cached_covers={len(cache)} to_resolve={len(todo)}",
           file=sys.stderr)
 

@@ -106,6 +106,15 @@
   .hist-count{flex:0 0 auto; font-size:12px; font-weight:700; color:var(--accent2);
     border:1px solid #6b4d1e; border-radius:999px; padding:3px 9px;}
 
+  .nickrow{display:flex; gap:8px; margin-top:12px;}
+  .nickrow input{flex:1; background:var(--panel); border:1px solid var(--border);
+    border-radius:12px; color:var(--text); padding:11px 13px; font-size:14px;}
+  .bigbtn{width:100%; margin-top:12px; padding:15px; font-size:16px; font-weight:800;
+    border:none; border-radius:14px; cursor:pointer; color:#fff;
+    background:linear-gradient(90deg,#7b5cff,#ff5d8f);}
+  .bigbtn:active{transform:scale(.98);}
+  .who{font-size:15px; font-weight:700; margin-top:14px;}
+  .who .sub2{color:var(--muted); font-weight:400; font-size:12.5px;}
   footer{margin-top:36px; color:var(--muted); font-size:11.5px; line-height:1.9; text-align:center;}
 </style>
 </head>
@@ -144,6 +153,17 @@
     <div id="histArea"></div>
   </section>
 
+  <section class="history" id="minnaSection" hidden>
+    <div class="hist-head"><h2>みんなの履歴</h2></div>
+    <div class="nickrow">
+      <input id="nickInput" maxlength="20" placeholder="ニックネーム（任意・未設定なら匿名）">
+    </div>
+    <button class="bigbtn" id="minnaBtn">👀 誰かさんの履歴をのぞく</button>
+    <div id="minnaArea"></div>
+    <h2 style="margin-top:26px;">最近みんなが引いた作品</h2>
+    <div id="recentArea"><p class="hist-empty">読み込み中…</p></div>
+  </section>
+
   <footer>
     ※18歳未満の方はご利用いただけません。<br>
     ※本サイトはアフィリエイトプログラムを利用しており、<br>
@@ -155,6 +175,12 @@
 <script>
 "use strict";
 const LS_KEY = "fanza-gacha-history-v1";
+const API_BASE = ""; // デプロイ後に https://fanza-gacha-api.<subdomain>.workers.dev を入れる
+const visitorId = (() => {
+  let v = localStorage.getItem("fanza-gacha-visitor");
+  if (!v) { v = crypto.randomUUID(); localStorage.setItem("fanza-gacha-visitor", v); }
+  return v;
+})();
 let works = [];
 let filter = "";           // "" = 全部
 let history = loadHistory(); // { [title]: {count, last} }
@@ -241,6 +267,11 @@ function draw() {
   history[w.title] = { count: (history[w.title]?.count || 0) + 1, last: Date.now() };
   totalDraws++;
   saveHistory();
+  if (API_BASE) {
+    fetch(API_BASE + "/draw", {method: "POST", headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({visitor_id: visitorId, work_id: w.id,
+        nickname: localStorage.getItem("fanza-gacha-nick") || ""})}).catch(() => {});
+  }
 
   const hook = (w.hook || "").replace(/\\n/g, "\n");
   $("stage").innerHTML = `<div class="result">
@@ -276,6 +307,52 @@ $("clearBtn").onclick = () => {
   renderHistory();
 };
 
+function histItemHTML(w, meta, count) {
+  const img = w.cover ? `<img src="${esc(w.cover)}" alt="" loading="lazy">`
+                      : `<div class="noimg">📖</div>`;
+  return `<a class="hist-item" href="${esc(w.aff)}" target="_blank" rel="noopener sponsored">
+    ${img}<div class="hist-body">
+      <div class="hist-title">${esc(w.title)}</div>
+      <div class="hist-meta">${meta}</div>
+    </div>${count ? `<span class="hist-count">×${count}</span>` : ""}</a>`;
+}
+
+async function loadMinna() {
+  const area = $("minnaArea");
+  area.innerHTML = '<p class="hist-empty">読み込み中…</p>';
+  try {
+    const r = await fetch(`${API_BASE}/random-history?exclude=${visitorId}`);
+    const d = await r.json();
+    if (d.empty) { area.innerHTML = '<p class="hist-empty">まだ誰の履歴もありません。最初の一人になろう！</p>'; return; }
+    const byId = Object.fromEntries(works.map(w => [w.id, w]));
+    const rate = works.length ? (d.kinds / works.length * 100).toFixed(1) : 0;
+    const name = d.nickname ? esc(d.nickname) + "さん" : "誰かさん";
+    const items = d.draws.filter(x => byId[x.work_id]).map(x =>
+      histItemHTML(byId[x.work_id], "最後に出た日時 " + fmtDate(x.last), x.count)).join("");
+    area.innerHTML = `<p class="who">${name}の履歴${d.is_self ? '（あなた自身です）' : ""}
+      <span class="sub2">引いた回数 ${d.total}回・出た作品 ${d.kinds}種・コレクション率 ${rate}%</span></p>
+      <div class="hist-list">${items}</div>`;
+  } catch (e) {
+    area.innerHTML = '<p class="hist-empty">読み込みに失敗しました。もう一度お試しください。</p>';
+  }
+}
+
+async function loadRecent() {
+  try {
+    const r = await fetch(API_BASE + "/recent");
+    const d = await r.json();
+    const byId = Object.fromEntries(works.map(w => [w.id, w]));
+    const items = (d.recent || []).filter(x => byId[x.work_id]).map(x =>
+      histItemHTML(byId[x.work_id],
+        `${x.nickname ? esc(x.nickname) + "さん" : "誰かさん"}・${fmtDate(x.created_at)}`, 0)).join("");
+    $("recentArea").innerHTML = items
+      ? `<div class="hist-list">${items}</div>`
+      : '<p class="hist-empty">まだありません。</p>';
+  } catch (e) {
+    $("recentArea").innerHTML = '<p class="hist-empty">読み込みに失敗しました。</p>';
+  }
+}
+
 fetch("data.json")
   .then(r => r.json())
   .then(data => {
@@ -284,6 +361,14 @@ fetch("data.json")
     buildFilters();
     renderStats();
     renderHistory();
+    if (API_BASE) {
+      $("minnaSection").hidden = false;
+      const nick = $("nickInput");
+      nick.value = localStorage.getItem("fanza-gacha-nick") || "";
+      nick.onchange = () => localStorage.setItem("fanza-gacha-nick", nick.value.trim());
+      $("minnaBtn").onclick = loadMinna;
+      loadRecent();
+    }
   })
   .catch(() => {
     $("stage").innerHTML = '<div class="placeholder">データの読み込みに失敗しました。<br>ページを再読み込みしてください。</div>';
