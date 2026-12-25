@@ -175,7 +175,7 @@
 <script>
 "use strict";
 const LS_KEY = "fanza-gacha-history-v1";
-const API_BASE = ""; // デプロイ後に https://fanza-gacha-api.<subdomain>.workers.dev を入れる
+const API_BASE = location.hostname.endsWith(".vercel.app") ? "/api" : ""; // Vercel版のみ「みんなの履歴」有効
 const visitorId = (() => {
   let v = localStorage.getItem("fanza-gacha-visitor");
   if (!v) { v = crypto.randomUUID(); localStorage.setItem("fanza-gacha-visitor", v); }
