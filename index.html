@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FANZAガチャ｜ランダム作品紹介</title>
+<meta name="description" content="ボタンを押すとFANZA同人・ブックスの作品がランダムで1つ出るガチャ。18歳以上限定。">
+<style>
+  :root{
+    --bg:#14101c; --panel:#201a30; --panel2:#2a2140; --text:#f2edfa;
+    --muted:#b3a8cc; --accent:#ff5d8f; --accent2:#ffb347; --border:#3a2f57;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{
+    background:radial-gradient(120% 60% at 50% 0%, #2b1f4d 0%, var(--bg) 60%);
+    color:var(--text); font-family:"Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;
+    min-height:100vh; padding:16px 14px 48px;
+  }
+  .wrap{max-width:520px; margin:0 auto;}
+  header{text-align:center; padding:14px 0 6px;}
+  h1{font-size:34px; letter-spacing:.06em;
+     background:linear-gradient(90deg,var(--accent),var(--accent2));
+     -webkit-background-clip:text; background-clip:text; color:transparent;}
+  .sub{color:var(--muted); font-size:13px; margin-top:6px; line-height:1.7;}
+  .badges{display:flex; gap:8px; justify-content:center; margin-top:10px; flex-wrap:wrap;}
+  .badge{font-size:11px; border:1px solid var(--border); border-radius:999px;
+         padding:3px 10px; color:var(--muted); background:rgba(255,255,255,.03);}
+  .badge.r18{color:#ff8fae; border-color:#6e2b44;}
+
+  .stats{display:flex; gap:10px; margin:18px 0 4px;}
+  .stat{flex:1; background:var(--panel); border:1px solid var(--border);
+        border-radius:14px; padding:10px 6px; text-align:center;}
+  .stat .num{font-size:20px; font-weight:700;}
+  .stat .lbl{font-size:11px; color:var(--muted); margin-top:2px;}
+  .bar{height:8px; background:var(--panel2); border-radius:99px; margin-top:10px; overflow:hidden;}
+  .bar > div{height:100%; width:0%;
+    background:linear-gradient(90deg,var(--accent),var(--accent2));
+    border-radius:99px; transition:width .5s ease;}
+
+  .filters{display:flex; gap:8px; overflow-x:auto; padding:14px 2px 6px;
+           scrollbar-width:none;}
+  .filters::-webkit-scrollbar{display:none;}
+  .chip{flex:0 0 auto; font-size:13px; padding:7px 14px; border-radius:999px;
+        border:1px solid var(--border); background:var(--panel); color:var(--muted);
+        cursor:pointer; transition:all .15s;}
+  .chip .cnt{font-size:11px; opacity:.75; margin-left:4px;}
+  .chip.on{background:linear-gradient(90deg,var(--accent),#ff7e5f);
+           color:#fff; border-color:transparent; font-weight:700;}
+
+  .stage{margin-top:10px; background:var(--panel); border:1px solid var(--border);
+         border-radius:20px; padding:20px 18px; min-height:340px;
+         display:flex; flex-direction:column; align-items:center; text-align:center;}
+  .placeholder{color:var(--muted); margin:auto; line-height:2; font-size:15px;}
+  .placeholder .big{font-size:52px; display:block; margin-bottom:6px;}
+  .result{width:100%; animation:pop .35s ease;}
+  @keyframes pop{0%{transform:scale(.92); opacity:0;}60%{transform:scale(1.02);}100%{transform:scale(1); opacity:1;}}
+  .cover{max-width:min(320px,84vw); width:100%; border-radius:12px;
+         box-shadow:0 12px 32px rgba(0,0,0,.55); display:block; margin:0 auto;}
+  .nocover{width:min(320px,84vw); aspect-ratio:3/4; margin:0 auto; border-radius:12px;
+    background:linear-gradient(150deg,#3a2a63,#241a40); border:1px solid var(--border);
+    display:flex; align-items:center; justify-content:center; padding:22px;
+    font-size:19px; font-weight:700; line-height:1.6;}
+  .newbadge{display:inline-block; margin-top:14px; font-size:12px; font-weight:700;
+    color:#1c1030; background:linear-gradient(90deg,var(--accent2),#ffe08a);
+    border-radius:999px; padding:3px 12px;}
+  .title{font-size:19px; font-weight:700; line-height:1.55; margin-top:12px;}
+  .meta{color:var(--muted); font-size:13px; margin-top:7px; line-height:1.7;}
+  .hook{margin-top:13px; font-size:14.5px; line-height:1.85; white-space:pre-line;
+        background:rgba(255,255,255,.04); border:1px solid var(--border);
+        border-radius:12px; padding:12px 14px; text-align:left;}
+  .viewbtn{display:block; margin-top:16px; padding:15px; border-radius:14px;
+    background:linear-gradient(90deg,var(--accent),#ff7e5f); color:#fff;
+    font-size:16px; font-weight:700; text-decoration:none;
+    box-shadow:0 8px 22px rgba(255,93,143,.35);}
+  .viewbtn:active{transform:translateY(1px);}
+
+  .gacha{position:sticky; bottom:14px; margin-top:16px;}
+  .gachabtn{width:100%; padding:19px; font-size:20px; font-weight:800; letter-spacing:.08em;
+    border:none; border-radius:18px; cursor:pointer; color:#2a1400;
+    background:linear-gradient(180deg,#ffd76e,#ffab2e);
+    box-shadow:0 10px 26px rgba(255,171,46,.4), inset 0 2px 0 rgba(255,255,255,.6);
+    transition:transform .08s;}
+  .gachabtn:active{transform:scale(.97);}
+  .gachabtn.spinning{animation:shake .45s ease;}
+  @keyframes shake{0%,100%{transform:rotate(0);}25%{transform:rotate(-1.4deg) scale(.98);}
+    55%{transform:rotate(1.4deg);}80%{transform:rotate(-.8deg);}}
+
+  section.history{margin-top:30px;}
+  .hist-head{display:flex; align-items:center; justify-content:space-between;}
+  h2{font-size:17px;}
+  .clearbtn{font-size:12px; color:var(--muted); background:none;
+    border:1px solid var(--border); border-radius:999px; padding:5px 12px; cursor:pointer;}
+  .hist-empty{color:var(--muted); font-size:13px; margin-top:12px; line-height:1.8;}
+  .hist-list{margin-top:12px; display:flex; flex-direction:column; gap:9px;}
+  .hist-item{display:flex; gap:12px; align-items:center; text-decoration:none; color:var(--text);
+    background:var(--panel); border:1px solid var(--border); border-radius:14px; padding:9px 12px;}
+  .hist-item img{width:44px; height:58px; object-fit:cover; border-radius:6px; flex:0 0 auto;
+    background:var(--panel2);}
+  .hist-item .noimg{width:44px; height:58px; border-radius:6px; flex:0 0 auto;
+    background:linear-gradient(150deg,#3a2a63,#241a40);
+    display:flex; align-items:center; justify-content:center; font-size:17px;}
+  .hist-body{flex:1; min-width:0;}
+  .hist-title{font-size:13.5px; font-weight:700; line-height:1.45;
+    display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;}
+  .hist-meta{font-size:11.5px; color:var(--muted); margin-top:3px;}
+  .hist-count{flex:0 0 auto; font-size:12px; font-weight:700; color:var(--accent2);
+    border:1px solid #6b4d1e; border-radius:999px; padding:3px 9px;}
+
+  footer{margin-top:36px; color:var(--muted); font-size:11.5px; line-height:1.9; text-align:center;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>FANZAガチャ</h1>
+    <p class="sub">ボタンを押すと、収集したFANZA同人・ブックス作品が<br>ランダムで1つ出ます。</p>
+    <div class="badges">
+      <span class="badge r18">18歳以上限定</span>
+      <span class="badge">PR：アフィリエイトリンクを含みます</span>
+      <span class="badge" id="totalBadge">全作品 読込中…</span>
+    </div>
+  </header>
+
+  <div class="stats">
+    <div class="stat"><div class="num" id="statDraws">0</div><div class="lbl">引いた回数</div></div>
+    <div class="stat"><div class="num" id="statKinds">0</div><div class="lbl">出た作品数</div></div>
+    <div class="stat"><div class="num" id="statRate">0%</div><div class="lbl">コレクション率</div></div>
+  </div>
+  <div class="bar"><div id="rateBar"></div></div>
+
+  <div class="filters" id="filters"></div>
+
+  <div class="stage" id="stage">
+    <div class="placeholder"><span class="big">🎰</span>下のボタンを押してガチャを回そう</div>
+  </div>
+
+  <div class="gacha"><button class="gachabtn" id="gachaBtn">🎲 ガチャを回す</button></div>
+
+  <section class="history">
+    <div class="hist-head">
+      <h2>あなたの履歴</h2>
+      <button class="clearbtn" id="clearBtn">履歴をクリア</button>
+    </div>
+    <div id="histArea"></div>
+  </section>
+
+  <footer>
+    ※18歳未満の方はご利用いただけません。<br>
+    ※本サイトはアフィリエイトプログラムを利用しており、<br>
+    「FANZAで見る」等のリンクはアフィリエイトリンクです（PR）。<br>
+    ※履歴はお使いのブラウザ内（localStorage）にのみ保存されます。
+  </footer>
+</div>
+
+<script>
+"use strict";
+const LS_KEY = "fanza-gacha-history-v1";
+let works = [];
+let filter = "";           // "" = 全部
+let history = loadHistory(); // { [title]: {count, last} }
+let totalDraws = Object.values(history).reduce((s, h) => s + h.count, 0);
+
+function loadHistory() {
+  try { return JSON.parse(localStorage.getItem(LS_KEY)) || {}; }
+  catch (e) { return {}; }
+}
+function saveHistory() {
+  try { localStorage.setItem(LS_KEY, JSON.stringify(history)); } catch (e) {}
+}
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g,
+  c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+function pool() {
+  return filter ? works.filter(w => w.genre === filter) : works;
+}
+
+function buildFilters() {
+  const counts = {};
+  for (const w of works) if (w.genre) counts[w.genre] = (counts[w.genre] || 0) + 1;
+  const genres = Object.entries(counts).sort((a, b) => b[1] - a[1]);
+  const el = $("filters");
+  el.innerHTML = "";
+  const mk = (label, value, cnt) => {
+    const b = document.createElement("button");
+    b.className = "chip" + (filter === value ? " on" : "");
+    b.innerHTML = esc(label) + `<span class="cnt">${cnt}</span>`;
+    b.onclick = () => { filter = value; buildFilters(); };
+    el.appendChild(b);
+  };
+  mk("全部", "", works.length);
+  for (const [g, c] of genres) mk(g, g, c);
+}
+
+function renderStats() {
+  const kinds = Object.keys(history).filter(t => works.some(w => w.title === t)).length;
+  const rate = works.length ? kinds / works.length : 0;
+  $("statDraws").textContent = totalDraws;
+  $("statKinds").textContent = kinds;
+  $("statRate").textContent = (rate * 100).toFixed(1) + "%";
+  $("rateBar").style.width = (rate * 100) + "%";
+}
+
+function fmtDate(ts) {
+  const d = new Date(ts);
+  const p = n => String(n).padStart(2, "0");
+  return `${d.getFullYear()}/${p(d.getMonth() + 1)}/${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+
+function renderHistory() {
+  const area = $("histArea");
+  const byTitle = Object.fromEntries(works.map(w => [w.title, w]));
+  const entries = Object.entries(history)
+    .filter(([t]) => byTitle[t])
+    .sort((a, b) => b[1].last - a[1].last);
+  if (!entries.length) {
+    area.innerHTML = '<p class="hist-empty">まだ履歴がありません。ガチャを回すと、ここに出た作品が記録されます。</p>';
+    return;
+  }
+  area.innerHTML = '<div class="hist-list">' + entries.map(([title, h]) => {
+    const w = byTitle[title];
+    const img = w.cover
+      ? `<img src="${esc(w.cover)}" alt="" loading="lazy">`
+      : `<div class="noimg">📖</div>`;
+    return `<a class="hist-item" href="${esc(w.aff)}" target="_blank" rel="noopener sponsored">
+      ${img}
+      <div class="hist-body">
+        <div class="hist-title">${esc(w.title)}</div>
+        <div class="hist-meta">${esc(w.genre)}${w.circle ? "／" + esc(w.circle) : ""}・最後に出た日時 ${fmtDate(h.last)}</div>
+      </div>
+      <span class="hist-count">×${h.count}</span>
+    </a>`;
+  }).join("") + "</div>";
+}
+
+function draw() {
+  const p = pool();
+  if (!p.length) return;
+  const w = p[Math.floor(Math.random() * p.length)];
+  const isNew = !history[w.title];
+  history[w.title] = { count: (history[w.title]?.count || 0) + 1, last: Date.now() };
+  totalDraws++;
+  saveHistory();
+
+  const hook = (w.hook || "").replace(/\\n/g, "\n");
+  $("stage").innerHTML = `<div class="result">
+    ${w.cover
+      ? `<img class="cover" src="${esc(w.cover)}" alt="${esc(w.title)}">`
+      : `<div class="nocover">${esc(w.title)}</div>`}
+    ${isNew ? '<span class="newbadge">✨ NEW！ はじめて出た作品</span>' : ""}
+    <div class="title">${esc(w.title)}</div>
+    <div class="meta">${esc(w.genre)}${w.kind ? "・" + esc(w.kind) : ""}${w.circle ? "<br>" + esc(w.circle) : ""}</div>
+    ${hook ? `<div class="hook">${esc(hook)}</div>` : ""}
+    <a class="viewbtn" href="${esc(w.aff)}" target="_blank" rel="noopener sponsored">FANZAで見る →</a>
+  </div>`;
+  renderStats();
+  renderHistory();
+}
+
+$("gachaBtn").onclick = () => {
+  const btn = $("gachaBtn");
+  btn.classList.remove("spinning");
+  void btn.offsetWidth;
+  btn.classList.add("spinning");
+  draw();
+  btn.textContent = "🎲 もう1回回す";
+};
+
+$("clearBtn").onclick = () => {
+  if (!Object.keys(history).length) return;
+  if (!confirm("履歴をすべて消しますか？")) return;
+  history = {};
+  totalDraws = 0;
+  saveHistory();
+  renderStats();
+  renderHistory();
+};
+
+fetch("data.json")
+  .then(r => r.json())
+  .then(data => {
+    works = data.works || [];
+    $("totalBadge").textContent = `全${works.length}作品`;
+    buildFilters();
+    renderStats();
+    renderHistory();
+  })
+  .catch(() => {
+    $("stage").innerHTML = '<div class="placeholder">データの読み込みに失敗しました。<br>ページを再読み込みしてください。</div>';
+  });
+</script>
+</body>
+</html>
