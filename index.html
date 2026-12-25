@@ -172,13 +172,13 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g,
   c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
 function pool() {
-  return filter ? works.filter(w => w.genre === filter) : works;
+  return filter ? works.filter(w => (w.genre||"").split("・").includes(filter)) : works;
 }
 
 function buildFilters() {
   const counts = {};
-  for (const w of works) if (w.genre) counts[w.genre] = (counts[w.genre] || 0) + 1;
-  const genres = Object.entries(counts).sort((a, b) => b[1] - a[1]);
+  for (const w of works) for (const g of (w.genre||"").split("・")) if (g) counts[g] = (counts[g] || 0) + 1;
+  const genres = Object.entries(counts).filter(([,c]) => c >= 3).sort((a, b) => b[1] - a[1]).slice(0, 24);
   const el = $("filters");
   el.innerHTML = "";
   const mk = (label, value, cnt) => {
