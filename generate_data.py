@@ -25,7 +25,7 @@ CID_RE = re.compile(r"cid=(d_\d+)")
 def fetch_sheet():
     out = subprocess.run(
         ["/opt/hatch/bin/hatch_gws_cli", "sheets", "spreadsheets", "values", "get",
-         "--params", json.dumps({"spreadsheetId": SHEET_ID, "range": "A1:L500"})],
+         "--params", json.dumps({"spreadsheetId": SHEET_ID, "range": "A1:L2000"})],
         capture_output=True, text=True, check=True,
     )
     return json.loads(out.stdout)["values"]
