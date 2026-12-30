@@ -79,7 +79,7 @@ def main():
             "kind": kind,
             "circle": circle,
             "url": url,
-            "aff": re.sub(r"af_id=sinne4083-\d+", f"af_id={SITE_AF_ID}", aff),
+            "aff": url,  # 承認までは直リンク（2026-12-30マスター指示）。承認後は af_id=SITE_AF_ID のリンクへ戻す
             "hook": hook.replace("\\n", "\n"),
             "cid": m.group(1) if m else None,
             "cover": None,
