@@ -22,7 +22,7 @@ CATEGORIES = ["comic", "cg", "voice", "game"]
 CID_RE = re.compile(r"cid=(d_\d+)")
 # ガチャサイト専用アフィリエイトID（シート側はX用 sinne4083-022 のまま。
 # 2026-12-30 DMM審査で登録外ID使用を理由に不承認となったため、サイト出力時に差し替える）
-SITE_AF_ID = "sinne4083-026"
+SITE_AF_ID = "sinne4083-027"
 
 
 def fetch_sheet():
