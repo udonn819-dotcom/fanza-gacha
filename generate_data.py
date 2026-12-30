@@ -20,6 +20,9 @@ HERE = Path(__file__).resolve().parent
 SHEET_ID = "1ufyIaxLzNJrUSDwM1l3vHHMe7CQpaZsa8A1CsZifg3E"
 CATEGORIES = ["comic", "cg", "voice", "game"]
 CID_RE = re.compile(r"cid=(d_\d+)")
+# ガチャサイト専用アフィリエイトID（シート側はX用 sinne4083-022 のまま。
+# 2026-12-30 DMM審査で登録外ID使用を理由に不承認となったため、サイト出力時に差し替える）
+SITE_AF_ID = "sinne4083-026"
 
 
 def fetch_sheet():
@@ -76,7 +79,7 @@ def main():
             "kind": kind,
             "circle": circle,
             "url": url,
-            "aff": aff,
+            "aff": re.sub(r"af_id=sinne4083-\d+", f"af_id={SITE_AF_ID}", aff),
             "hook": hook.replace("\\n", "\n"),
             "cid": m.group(1) if m else None,
             "cover": None,
